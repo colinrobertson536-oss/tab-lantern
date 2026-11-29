@@ -18,7 +18,7 @@ Too many tabs? Tab Lantern ranks every open tab by how often you really use it a
 
 The popup lists your tabs by priority, has a search box, and a **Highlight** button that selects every tab you seldom revisit so you can close them in one keystroke.
 
-Open source: https://github.com/YOUR-USERNAME/tab-lantern
+Open source: https://github.com/colinrobertson536-oss/tab-lantern
 
 ## Privacy tab
 
@@ -35,7 +35,7 @@ Open source: https://github.com/YOUR-USERNAME/tab-lantern
 
 **Data usage:** Web history (read locally to count visits; never transmitted). Stored data is hashed visit counts kept in chrome.storage.local. Tick the three certification boxes (no selling, no unrelated use, no creditworthiness use).
 
-**Privacy policy URL:** https://github.com/YOUR-USERNAME/tab-lantern/blob/main/PRIVACY.md
+**Privacy policy URL:** https://github.com/colinrobertson536-oss/tab-lantern/blob/main/PRIVACY.md
 
 ## Images
 - Icon: 128×128 (in `icons/`)
