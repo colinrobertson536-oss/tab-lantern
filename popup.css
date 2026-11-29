@@ -140,3 +140,6 @@ dialog::backdrop { background: #18271fa1; }
 @media (max-width: 340px) {
   .masthead, .popup main { padding-inline: 12px; }
 }
+
+.credit { margin-top: 4px; }
+.credit a { color: inherit; }

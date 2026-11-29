@@ -3,9 +3,16 @@
   "name": "Tab Lantern",
   "version": "3.0.0",
   "description": "Sorts your open tabs into Frequent, Some frequency and Infrequent groups by how often you visit each site.",
+  "homepage_url": "https://github.com/colinrobertson536-oss/tab-lantern",
   "minimum_chrome_version": "121",
   "incognito": "not_allowed",
-  "permissions": ["tabs", "history", "tabGroups", "storage", "alarms"],
+  "permissions": [
+    "tabs",
+    "history",
+    "tabGroups",
+    "storage",
+    "alarms"
+  ],
   "background": {
     "service_worker": "background.js",
     "type": "module"

@@ -2,6 +2,8 @@
 
 # Tab Lantern
 
+*By [Colin Robertson](https://github.com/colinrobertson536-oss)*
+
 Sorts your open tabs into color-coded groups by how often you actually visit each site.
 
 Too many tabs? Tab Lantern ranks every open tab by how often you really use it and files it into one of three tab groups in each window:
@@ -38,6 +40,17 @@ Manifest V3 service worker (ES modules), `tabs`, `tabGroups`, `history`, `storag
 1. Download or clone this repository.
 2. Open `chrome://extensions` (or `brave://extensions`, `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and choose this folder (the one with `manifest.json`).
+
+## About the author
+
+Built by **Colin Robertson**. I make small, privacy-first tools that fix everyday annoyances in the browser.
+
+- GitHub: [@colinrobertson536-oss](https://github.com/colinrobertson536-oss)
+
+More extensions by me:
+- [Inbox Order for Gmail](https://github.com/colinrobertson536-oss/inbox-order): drag-and-drop ordering for Gmail
+- [Modern Theme for Old Reddit](https://github.com/colinrobertson536-oss/modern-old-reddit): a modern look for old.reddit.com
+- [Calm for YouTube](https://github.com/colinrobertson536-oss/youtube-calm): a quieter YouTube
 
 ## License
 
