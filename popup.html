@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tab Lantern</title>
+    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="popup.css">
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body class="popup">
+    <header class="masthead">
+      <div class="brand"><img src="icons/lantern-48.png" alt="" width="28" height="28"> Tab Lantern</div>
+      <button class="text-button" id="open-settings" type="button">Settings</button>
+    </header>
+
+    <main>
+      <section id="tabs-view" aria-labelledby="tabs-title">
+        <div class="overview">
+          <h1 id="tabs-title">Open tabs</h1>
+          <p id="tab-total">Loading tabs…</p>
+        </div>
+
+        <div class="review" id="review-card" hidden>
+          <div>
+            <p class="review-title">Which tabs do you still need?</p>
+            <p class="review-subtitle" id="review-caption"></p>
+          </div>
+          <div class="review-actions">
+            <button class="button small" id="highlight-tabs" type="button"
+              title="Select these tabs in the tab bar. Press ⌘W to close them all, or click any tab to clear.">Highlight</button>
+            <button class="button small" id="review-tabs" type="button" aria-pressed="false">Review</button>
+          </div>
+        </div>
+
+        <div class="tools">
+          <label class="search">
+            <span class="sr-only">Find a tab</span>
+            <span class="magnifier" aria-hidden="true"></span>
+            <input id="search" type="search" placeholder="Find a tab" autocomplete="off">
+          </label>
+        </div>
+
+        <p class="auto-group fine-print" id="group-note">Tabs are grouped as Frequent, Some frequency and Infrequent in each window.</p>
+
+        <div class="results" id="results" aria-busy="true"></div>
+        <p class="fine-print">Priorities use how often you visit each site (last 30 days of history) and each page (last 7 days).</p>
+      </section>
+
+      <p class="message" id="message" role="status" aria-live="polite"></p>
+    </main>
+
+    <dialog id="settings" aria-labelledby="settings-title">
+      <form id="settings-form">
+        <div class="dialog-header">
+          <h2 id="settings-title">Settings</h2>
+          <button type="button" class="icon-button" id="close-settings" aria-label="Close settings">×</button>
+        </div>
+        <label class="checkbox"><input id="auto-group" type="checkbox"> <span>Group tabs automatically</span></label>
+        <p class="fine-print">Each window gets Frequent, Some frequency and Infrequent groups. Groups you make yourself are left alone. Turning this off ungroups Tab Lantern's groups.</p>
+        <p class="dialog-message" id="settings-message" role="status"></p>
+      </form>
+      <div class="privacy">
+        <p class="fine-print">Visit counts stay on this device. Nothing is sent anywhere.</p>
+        <button type="button" id="clear-visits" class="text-button">Clear visit counts</button>
+      </div>
+    </dialog>
+
+    <template id="tab-template">
+      <li><button type="button" class="tab-row">
+        <span class="tab-icon" aria-hidden="true"></span>
+        <span class="tab-copy"><span class="tab-name"></span><span class="tab-meta"></span></span>
+        <span class="tab-arrow" aria-hidden="true">↗</span>
+      </button></li>
+    </template>
+
+  </body>
+</html>
