@@ -234,4 +234,6 @@ chrome.alarms.get(AGE_ALARM).then((alarm) => {
   if (!alarm) chrome.alarms.create(AGE_ALARM, { periodInMinutes: 60 });
 });
 chrome.runtime.onStartup.addListener(() => schedule(1500, true));
-schedule(400, true);
+// A plain sort (no re-tiering) when this worker wakes: MV3 workers restart every few idle minutes, and
+// re-tiering each time moved grouped tabs around far more often than the hourly/startup schedule.
+schedule(400);
