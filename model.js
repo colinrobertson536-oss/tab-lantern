@@ -33,7 +33,30 @@ export function tierFor(pageVisits, current, siteVisits = 0) {
 // The site a URL belongs to, for site-wide counts: its host without "www.".
 export function siteKey(value) {
   const url = webUrl(value);
-  return url ? url.hostname.replace(/^www\./, '') : null;
+  return url && !isStreamingUrl(value) ? url.hostname.replace(/^www\./, '') : null;
+}
+
+const STREAMING_DOMAINS = [
+  'netflix.com', 'hulu.com', 'movieprime.site', 'primevideo.com', 'disneyplus.com',
+  'max.com', 'hbomax.com', 'peacocktv.com', 'paramountplus.com', 'tv.apple.com',
+  'tubitv.com', 'pluto.tv', 'therokuchannel.roku.com', 'crunchyroll.com',
+  'mubi.com', 'shudder.com', 'criterionchannel.com', 'plex.tv', 'twitch.tv',
+  'espn.com', 'sling.com', 'fubo.tv', 'fubotv.com', 'tv.youtube.com',
+];
+
+const AMAZON_HOST = /(?:^|\.)amazon\.(?:com(?:\.(?:au|br|mx|sg|tr|be))?|co\.(?:uk|jp|za)|ca|de|fr|it|es|nl|se|pl|in|ae|sa|eg)$/u;
+const AMAZON_VIDEO_PATH = /^\/(?:gp\/video|Amazon-Video|primevideo)(?:\/|$)/iu;
+
+export function isStreamingUrl(value) {
+  const url = webUrl(value);
+  if (!url) return false;
+  const host = url.hostname.replace(/\.$/u, '');
+  return STREAMING_DOMAINS.some((domain) => host === domain || host.endsWith('.' + domain))
+    || (AMAZON_HOST.test(host) && AMAZON_VIDEO_PATH.test(url.pathname));
+}
+
+export function isStreamingTab(tab) {
+  return isStreamingUrl(tab?.url) || isStreamingUrl(tab?.pendingUrl);
 }
 
 export function webUrl(value) {
@@ -91,7 +114,7 @@ export function addVisit(stats, key, now) {
 
 export function visibleTabs(tabs, extensionRoot) {
   return tabs.filter((tab) => Number.isInteger(tab.id) && !tab.incognito
-    && !tab.url?.startsWith(extensionRoot) && !tab.pendingUrl?.startsWith(extensionRoot));
+    && !isStreamingTab(tab) && !tab.url?.startsWith(extensionRoot) && !tab.pendingUrl?.startsWith(extensionRoot));
 }
 
 export async function rankTabs(tabs, stats, extensionRoot, now = Date.now(), siteVisits = {}) {

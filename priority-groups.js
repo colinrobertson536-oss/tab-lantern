@@ -1,4 +1,4 @@
-import { rankTabs, tierFor, TIERS } from './model.js';
+import { isStreamingTab, rankTabs, tierFor, TIERS } from './model.js';
 import { refreshSiteVisits, storedSiteVisits } from './site-history.js';
 
 // Each window gets up to three tab groups: Frequent (green), Some frequency (yellow) and
@@ -79,7 +79,7 @@ async function organizeWindow(window, retier, held, focusedId, visitStats, siteV
     const destination = destinations[tier];
 
     const members = tabs.filter((tab) => {
-      if (tab.groupId === destination?.id) return false;
+      if (isStreamingTab(tab) || tab.groupId === destination?.id) return false;
       // Groups you made yourself are yours.
       if (tab.groupId !== NO_GROUP && !tierByGroup.has(tab.groupId)) return false;
       // The tab you're on stays put; it's sorted once you switch to another tab.
@@ -156,7 +156,7 @@ export async function setAutoGroup(on) {
   }
   await serialize(async () => {
     const groups = (await chrome.tabGroups.query({})).filter(tierOf);
-    const tabs = (await chrome.tabs.query({})).filter((tab) => groups.some((group) => group.id === tab.groupId));
+    const tabs = (await chrome.tabs.query({})).filter((tab) => !isStreamingTab(tab) && groups.some((group) => group.id === tab.groupId));
     if (tabs.length) await chrome.tabs.ungroup(tabs.map((tab) => tab.id));
   });
 }
@@ -166,7 +166,7 @@ chrome.tabs.onCreated.addListener((tab) => {
   if (!tab.active) {
     serialize(async () => {
       const current = await chrome.tabs.get(tab.id).catch(() => null);
-      if (!current || current.active || current.openerTabId === undefined) return;
+      if (!current || current.active || isStreamingTab(current) || current.openerTabId === undefined) return;
       const held = await heldTabs();
       held.unseen.add(tab.id);
       await saveHeld(held);

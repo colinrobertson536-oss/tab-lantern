@@ -1,4 +1,4 @@
-import { addVisit, pageKey, rankTabs, visibleTabs, webUrl } from './model.js';
+import { addVisit, isStreamingTab, pageKey, rankTabs, visibleTabs, webUrl } from './model.js';
 import { setAutoGroup } from './priority-groups.js';
 import { storedSiteVisits } from './site-history.js';
 
@@ -48,7 +48,7 @@ async function recordVisit(tab) {
   if (!window?.focused || window.type !== 'normal') return;
 
   const url = webUrl(tab.url);
-  if (!url) {
+  if (!url || isStreamingTab(tab)) {
     await chrome.storage.session.remove('lastVisit');
     return;
   }

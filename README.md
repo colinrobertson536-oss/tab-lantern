@@ -14,6 +14,8 @@ Too many tabs? Tab Lantern ranks every open tab by how often you really use it a
 
 The popup lists your tabs by priority, has a search box, and a **Highlight** button that selects every tab you seldom revisit so you can close them in one keystroke.
 
+Streaming sites such as Hulu, Netflix, Movie Prime, Prime Video, and Disney+ are skipped by tab grouping, review, and visit counting. Each window keeps its own groups, so you can drag tabs to a window on another monitor.
+
 ## How it works
 
 - **Two signals.** Each tab gets the higher of two rankings: visits to that exact page in the last 7 days (counted by the extension) and visits to the whole site in the last 30 days (read from browser history, so ranking is useful from day one).
