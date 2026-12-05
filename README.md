@@ -4,6 +4,8 @@
 
 *By [Colin Robertson](https://github.com/colinrobertson536-oss)*
 
+![Screenshot](screenshots/tab-lantern.png)
+
 Sorts your open tabs into color-coded groups by how often you actually visit each site.
 
 Too many tabs? Tab Lantern ranks every open tab by how often you really use it and files it into one of three tab groups in each window:
