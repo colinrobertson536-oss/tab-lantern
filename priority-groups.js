@@ -1,9 +1,11 @@
 import { rankTabs, tierFor, TIERS } from './model.js';
 import { refreshSiteVisits, storedSiteVisits } from './site-history.js';
 
-// Each window gets up to three tab groups: Frequent (green), Some frequency (yellow) and
-// Infrequent (red). Only ungrouped tabs and tabs already in these three groups are moved; groups
-// you make yourself are left alone. Turning auto-grouping off ungroups the three groups.
+// There are only ever three of these tab groups in the whole browser: one Frequent (green), one
+// Some frequency (yellow) and one Infrequent (red), each in whichever window it already is. A group
+// is only made when no copy of it exists in any window; tabs in other windows stay ungrouped, and
+// any duplicate copy is dissolved. Only ungrouped tabs and tabs in these three groups are moved;
+// groups you make yourself are left alone. Turning auto-grouping off ungroups the three groups.
 
 const ROOT = chrome.runtime.getURL('');
 const NO_GROUP = chrome.tabGroups.TAB_GROUP_ID_NONE;
@@ -35,48 +37,66 @@ function saveHeld({ unseen, place }) {
   return chrome.storage.session.set({ unseenTabs: [...unseen], placeTabs: [...place] });
 }
 
-// Which priority a group is, by its name and color.
+// Which priority a group is, by its name. (A recolored "Frequent" is still Frequent: matching on
+// color too made a second "Frequent" whenever a group's color changed.)
 function tierOf(group) {
   if (group.shared) return undefined;
-  return PRIORITIES.find(([, style]) => group.title === style.label && group.color === style.color)?.[0];
+  return PRIORITIES.find(([, style]) => group.title === style.label)?.[0];
 }
 
-// The group each priority lives in for a window (the oldest, if there are copies), and the
-// priority of every one of our groups, so copies can be merged into the surviving group.
-function ourGroups(groups) {
+// The one group each priority lives in across every window, and the priority of every one of our
+// groups, so copies can be merged or dissolved. With copies, the biggest survives, then the oldest.
+function ourGroups(groups, tabs) {
+  const size = new Map();
+  for (const tab of tabs) size.set(tab.groupId, (size.get(tab.groupId) ?? 0) + 1);
   const destinations = {};
   const tierByGroup = new Map();
   for (const group of groups) {
     const tier = tierOf(group);
     if (!tier) continue;
     tierByGroup.set(group.id, tier);
-    if (!destinations[tier] || group.id < destinations[tier].id) destinations[tier] = group;
+    const best = destinations[tier];
+    const bigger = (size.get(group.id) ?? 0) - (size.get(best?.id) ?? 0);
+    if (!best || bigger > 0 || (bigger === 0 && group.id < best.id)) destinations[tier] = group;
   }
   return { destinations, tierByGroup };
 }
 
-async function windowState(windowId) {
-  const [groups, tabs] = await Promise.all([
-    chrome.tabGroups.query({ windowId }),
-    chrome.tabs.query({ windowId, pinned: false }),
+// Groups and unpinned tabs in every window being sorted; `tabs` is just this window's.
+async function windowState(windowId, windowIds) {
+  const [groups, allTabs] = await Promise.all([
+    chrome.tabGroups.query({}),
+    chrome.tabs.query({ pinned: false }),
   ]);
-  return { groups, tabs };
+  const everyTab = allTabs.filter((tab) => windowIds.has(tab.windowId));
+  return {
+    groups: groups.filter((group) => windowIds.has(group.windowId)),
+    everyTab,
+    tabs: everyTab.filter((tab) => tab.windowId === windowId),
+  };
 }
 
 // Returns true when the browser rejected a move and it should be tried again.
 // `retier` re-checks tabs already in a group against their visits (done hourly). Otherwise only
 // ungrouped tabs are placed, so tabs don't shuffle while you browse.
-async function organizeWindow(window, retier, held, focusedId, visitStats, siteVisits) {
-  const start = await windowState(window.id);
+async function organizeWindow(window, windowIds, retier, held, focusedId, visitStats, siteVisits) {
+  const start = await windowState(window.id, windowIds);
   const ranked = new Map((await rankTabs(start.tabs, visitStats, ROOT, undefined, siteVisits)).map((tab) => [tab.id, tab]));
-  const startTier = new Map(start.tabs.map((tab) => [tab.id, ourGroups(start.groups).tierByGroup.get(tab.groupId)]));
+  const startGroups = ourGroups(start.groups, start.everyTab).tierByGroup;
+  const startTier = new Map(start.tabs.map((tab) => [tab.id, startGroups.get(tab.groupId)]));
   let retry = false;
 
   for (const [tier, style] of PRIORITIES) {
     // Moving a group's last tab removes the group, so look up each destination from the live state.
-    const { groups, tabs } = await windowState(window.id);
-    const { destinations, tierByGroup } = ourGroups(groups);
+    const { groups, tabs, everyTab } = await windowState(window.id, windowIds);
+    const { destinations, tierByGroup } = ourGroups(groups, everyTab);
     const destination = destinations[tier];
+    // This priority's one group is in another window: tabs here stay out of it, so no second copy
+    // is ever made (a copy already here is dissolved below).
+    if (destination && destination.windowId !== window.id) continue;
+    if (destination && destination.color !== style.color) {
+      await chrome.tabGroups.update(destination.id, { color: style.color }).catch(() => { retry = true; });
+    }
 
     const members = tabs.filter((tab) => {
       if (tab.groupId === destination?.id) return false;
@@ -107,6 +127,14 @@ async function organizeWindow(window, retier, held, focusedId, visitStats, siteV
       retry = true;
     }
   }
+
+  // Dissolve any copy of a priority group that isn't the surviving one (a duplicate in this window,
+  // or one whose priority already lives in another window), so there are never more than three.
+  const { groups, tabs, everyTab } = await windowState(window.id, windowIds);
+  const { destinations, tierByGroup } = ourGroups(groups, everyTab);
+  const keep = new Set(Object.values(destinations).map((group) => group.id));
+  const copies = tabs.filter((tab) => tierByGroup.has(tab.groupId) && !keep.has(tab.groupId)).map((tab) => tab.id);
+  if (copies.length) await chrome.tabs.ungroup(copies).catch(() => { retry = true; });
   return retry;
 }
 
@@ -120,8 +148,11 @@ async function organizeAll(retier) {
   ]);
   const held = await heldTabs();
   let retry = false;
+  const windowIds = new Set(windows.map((window) => window.id));
+  // The window you're in goes first, so a group that doesn't exist yet appears there.
+  windows.sort((a, b) => (b.id === focused?.id) - (a.id === focused?.id));
   for (const window of windows) {
-    if (await organizeWindow(window, retier, held, focused?.id, visitStats, siteVisits)) retry = true;
+    if (await organizeWindow(window, windowIds, retier, held, focused?.id, visitStats, siteVisits)) retry = true;
   }
 
   // Tabs that were waiting to be placed are done once they're no longer the tab you're on.
@@ -189,6 +220,10 @@ chrome.tabs.onUpdated.addListener((_id, change) => {
   if (change.url || change.pinned === false || change.groupId !== undefined) schedule();
 });
 chrome.windows.onCreated.addListener(() => schedule());
+// A group closed or dragged to another window can change which copy should survive.
+chrome.tabs.onRemoved.addListener(() => schedule());
+chrome.tabGroups.onRemoved.addListener(() => schedule());
+chrome.tabGroups.onUpdated.addListener(() => schedule());
 chrome.alarms.onAlarm.addListener(({ name }) => {
   // Recount site visits from history first, then re-check every grouped tab.
   if (name === AGE_ALARM) refreshSiteVisits(true).finally(() => schedule(400, true));

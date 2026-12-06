@@ -10,7 +10,7 @@ Sorts your open tabs into Frequent, Some frequency and Infrequent groups by how 
 **Description**
 Sorts your open tabs into color-coded groups by how often you actually visit each site.
 
-Too many tabs? Tab Lantern ranks every open tab by how often you really use it and files it into one of three tab groups in each window:
+Too many tabs? Tab Lantern ranks every open tab by how often you really use it and files it into one of three tab groups. There are only ever three, with no duplicates: each stays in whichever window it is in, and tabs in other windows stay ungrouped.
 
 - 🟢 **Frequent**: sites you visit all the time
 - 🟡 **Some frequency**: sites you come back to now and then
