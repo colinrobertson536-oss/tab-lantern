@@ -27,14 +27,16 @@ async function enabled() {
 }
 
 // Tabs opened in the background (Cmd/Ctrl+click) wait next to the tab that opened them until you've
-// looked at them; once seen, they're sorted when you switch away.
+// looked at them; once seen, they're sorted when you switch away. Tabs you open yourself (a new tab,
+// a new window, a link you click) are never sorted: they stay exactly where you put them.
 async function heldTabs() {
-  const { unseenTabs = [], placeTabs = [] } = await chrome.storage.session.get(['unseenTabs', 'placeTabs']);
-  return { unseen: new Set(unseenTabs), place: new Set(placeTabs) };
+  const { unseenTabs = [], placeTabs = [], manualTabs = [] } =
+    await chrome.storage.session.get(['unseenTabs', 'placeTabs', 'manualTabs']);
+  return { unseen: new Set(unseenTabs), place: new Set(placeTabs), manual: new Set(manualTabs) };
 }
 
-function saveHeld({ unseen, place }) {
-  return chrome.storage.session.set({ unseenTabs: [...unseen], placeTabs: [...place] });
+function saveHeld({ unseen, place, manual }) {
+  return chrome.storage.session.set({ unseenTabs: [...unseen], placeTabs: [...place], manualTabs: [...manual] });
 }
 
 // Which priority a group is, by its name. (A recolored "Frequent" is still Frequent: matching on
@@ -105,6 +107,7 @@ async function organizeWindow(window, windowIds, retier, held, focusedId, visitS
       // The tab you're on stays put; it's sorted once you switch to another tab.
       if (tab.active && window.id === focusedId) return false;
       if (held.unseen.has(tab.id)) return false;
+      if (held.manual.has(tab.id)) return false;
       const scored = ranked.get(tab.id);
       if (!scored?.web || scored.url !== tab.url) return false;
       const fresh = held.place.has(tab.id);
@@ -162,6 +165,7 @@ async function organizeAll(retier) {
     if (!tab || !(tab.active && tab.windowId === focused?.id)) held.place.delete(id);
   }
   for (const id of held.unseen) if (!open.has(id)) held.unseen.delete(id);
+  for (const id of held.manual) if (!open.has(id)) held.manual.delete(id);
   await saveHeld(held);
   return retry;
 }
@@ -194,7 +198,14 @@ export async function setAutoGroup(on) {
 
 chrome.tabs.onCreated.addListener((tab) => {
   // The browser fills in the opener just after the tab is created, so look the tab up again.
-  if (!tab.active) {
+  if (tab.active) {
+    // You opened this tab yourself and are looking at it: leave it where it is.
+    serialize(async () => {
+      const held = await heldTabs();
+      held.manual.add(tab.id);
+      await saveHeld(held);
+    });
+  } else {
     serialize(async () => {
       const current = await chrome.tabs.get(tab.id).catch(() => null);
       if (!current || current.active || current.openerTabId === undefined) return;
